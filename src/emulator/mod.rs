@@ -15,3 +15,4 @@ pub struct Emulator {
     display: Display,
     timers: Timers,
 }
+

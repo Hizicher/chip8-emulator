@@ -2,6 +2,10 @@ pub const RAM_SIZE: usize = 4096;
 
 pub const STACK_SIZE: usize = 16;
 
+pub const DISPLAY_WIDTH: usize = 64;
+
+pub const DISPLAY_HEIGHT: usize = 32;
+
 // Formatted by ChatGPT 5.6 Luna
 const ZERO_FONT: [u8; 5] = [
     0xF0,
