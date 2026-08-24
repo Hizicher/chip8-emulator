@@ -1,0 +1,9 @@
+/// Struct that symbolizes a CHIP-8 central procesing unit.
+pub struct CPU {
+    /// Program Counter to point at the current memory instruction.
+    pc: u16,
+    /// Register I for pointing at the memory locations.
+    i: u16,
+    /// An array of 8-bit variable registers that holds V0 to VF in the respective index order.
+    variable_register: [u8; 16],
+}
