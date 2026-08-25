@@ -1,18 +1,28 @@
-mod timers;
 mod cpu;
-mod memory;
 mod display;
+mod memory;
+mod timers;
 
-use crate::consts::ALL_FONTS;
-use timers::Timers;
 use cpu::CPU;
-use memory::Memory;
 use display::Display;
+use memory::Memory;
+use timers::Timers;
 
-pub struct Emulator {
+/// Represents the CHIP-8 emulator by connecting all the hardware representing structs to each other.
+pub struct Chip8 {
     cpu: CPU,
     memory: Memory,
     display: Display,
     timers: Timers,
 }
 
+impl Chip8 {
+    pub fn new() -> Self {
+        Chip8 {
+            cpu: CPU::new(),
+            memory: Memory::new(),
+            display: Display::new(),
+            timers: Timers::new(),
+        }
+    }
+}

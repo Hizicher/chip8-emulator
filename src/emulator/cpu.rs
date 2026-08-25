@@ -5,5 +5,16 @@ pub struct CPU {
     /// Register I for pointing at the memory locations.
     i: u16,
     /// An array of 8-bit variable registers that holds V0 to VF in the respective index order.
-    variable_register: [u8; 16],
+    variable_registers: [u8; 16],
+}
+
+impl CPU {
+    /// Initializes a CPU with the default start up values.
+    pub fn new() -> Self {
+        CPU {
+            pc: 0x200,
+            i: 0,
+            variable_registers: [0; 16],
+        }
+    }
 }

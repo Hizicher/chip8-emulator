@@ -1,6 +1,8 @@
-mod emulator;
+use crate::emulator::Chip8;
+
 mod consts;
+mod emulator;
 
 fn main() {
-    println!("Hello, world!");
+    let emulator = Chip8::new();
 }
