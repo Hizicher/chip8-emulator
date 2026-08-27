@@ -11,7 +11,7 @@ use timers::Timers;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use crate::consts::INSTRUCTION_READING_FREQUENCY;
+use crate::consts::{INSTRUCTION_READING_FREQUENCY, MAIN_LOOP_SLEEP_TIME, TIMER_DECREASE_RATE};
 
 /// Represents the CHIP-8 emulator by connecting all the hardware representing structs to each other.
 pub struct Chip8 {
@@ -35,21 +35,36 @@ impl Chip8 {
     /// Necessary for hindering the instructions to be read too quick for the user.
     pub fn run(&mut self) {
         // Target frequency rate for how quick the instructions are going to be read.
-        let target_frequency = Duration::from_secs_f64(1.0 / INSTRUCTION_READING_FREQUENCY);
+        let cpu_frequency = Duration::from_secs_f64(1.0 / INSTRUCTION_READING_FREQUENCY);
+
+        // Target frequency for updating timers.
+        let timer_frequency = Duration::from_secs_f64(1.0 / TIMER_DECREASE_RATE);
+
+        // Accumulate times for both operations.
+        let mut cpu_accumulator = Duration::ZERO;
+        let mut timer_accumulator = Duration::ZERO;
+
+        let mut last_frame = Instant::now();
 
         loop {
-            // Start time for the instruction reading.
-            let instruction_start = Instant::now();
+            let now = Instant::now();
+            let delta = now.duration_since(last_frame);
+            last_frame = now;
 
-            // fetching/decoding/execution will be here.
-
-            // How much time passed since the instruction in question is read.
-            let elapsed_time = instruction_start.elapsed();
-
-            // If the passed time is less than the target rate we sleep the loop for a while in order to slow the instruction reading.
-            if elapsed_time < target_frequency {
-                thread::sleep(target_frequency - elapsed_time);
+            cpu_accumulator += delta;
+            timer_accumulator += delta;
+            // As accumulators have waited for a while, the operations execute in the necessary amount of times to catch the targeted frequency.
+            while cpu_accumulator >= cpu_frequency {
+                // fetching/decoding/execution will be here.
+                cpu_accumulator -= cpu_frequency;
             }
+
+            while timer_accumulator >= timer_frequency {
+                self.timers.decrease_timers();
+                timer_accumulator -= timer_frequency;
+            }
+            // Sleeps this code block to not to block the computer's CPU unnecessarily when there is no operation to do.
+            thread::sleep(Duration::from_micros(MAIN_LOOP_SLEEP_TIME));
         }
     }
 }

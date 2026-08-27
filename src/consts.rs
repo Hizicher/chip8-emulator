@@ -26,5 +26,10 @@ pub const FONTSET: [u8; 80] = [
     0xF0, 0x80, 0xF0, 0x80, 0xF0, // E
     0xF0, 0x80, 0xF0, 0x80, 0x80, // F
 ];
-
+// In HZ
 pub const INSTRUCTION_READING_FREQUENCY: f64 = 600.0;
+
+pub const TIMER_DECREASE_RATE: f64 = 60.0;
+
+// In ms
+pub const MAIN_LOOP_SLEEP_TIME: u64 = 500;
