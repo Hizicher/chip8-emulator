@@ -8,6 +8,7 @@ use display::Display;
 use memory::Memory;
 use timers::Timers;
 
+use std::fs;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -29,6 +30,23 @@ impl Chip8 {
             display: Display::new(),
             timers: Timers::new(),
         }
+    }
+
+    pub fn reset(&mut self) {
+        self.cpu = CPU::new();
+        self.memory = Memory::new();
+        self.display = Display::new();
+        self.timers = Timers::new();
+    }
+
+    /// Loads ROM files into the memory starting from the adress 0x200.
+    pub fn load_rom(&mut self, path: &str) {
+        let rom_data: Vec<u8> = fs::read(path).expect("ROM file was unable to be read.");
+        // When a new ROM loads Chip8 resests the memory and its other values.
+        self.reset();
+        // We do not want the client go be able to access to the self.memory.ram.
+        // So instead we abstract this method for the [`Memory`] struct.
+        self.memory.load_rom(&rom_data);
     }
 
     /// Runs the instruction reading loop.

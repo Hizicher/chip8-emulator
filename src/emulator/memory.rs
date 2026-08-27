@@ -27,7 +27,14 @@ impl Memory {
 
         self.ram[start..end].copy_from_slice(&FONTSET);
     }
-    /// Push function to the stack
+    /// Loads ROM files into the RAM as binary, starting from the adress 0x200.
+    pub fn load_rom(&mut self, rom_data: &[u8]) {
+        let start = 0x200;
+        let end = start + rom_data.len();
+        self.ram[start..end].copy_from_slice(rom_data);
+    }
+
+    /// Push function to the stack.
     pub fn push(&mut self, data: u16) {
         if self.sp >= self.stack.len() {
             panic!("Stack Overflowed.")
@@ -36,7 +43,7 @@ impl Memory {
         self.sp += 1;
         self.stack[self.sp] = data;
     }
-
+    /// Pop function to the stack.
     pub fn pop(&mut self) -> u16 {
         if self.sp <= 0 {
             panic!("Stack Underflowed.")
