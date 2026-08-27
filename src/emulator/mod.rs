@@ -31,7 +31,7 @@ impl Chip8 {
             timers: Timers::new(),
         }
     }
-
+    /// Sets the values in Chip8 components to where they initially were when [`Chip8`] was initialized by the [`new()`] method.
     pub fn reset(&mut self) {
         self.cpu = CPU::new();
         self.memory = Memory::new();
@@ -44,9 +44,10 @@ impl Chip8 {
         let rom_data: Vec<u8> = fs::read(path).expect("ROM file was unable to be read.");
         // When a new ROM loads Chip8 resests the memory and its other values.
         self.reset();
-        // We do not want the client go be able to access to the self.memory.ram.
-        // So instead we abstract this method for the [`Memory`] struct.
-        self.memory.load_rom(&rom_data);
+        // Loading bytes to the RAM.
+        let start = 0x200;
+        let end = start + rom_data.len();
+        self.memory.ram[start..end].copy_from_slice(&rom_data);
     }
 
     /// Runs the instruction reading loop.
@@ -84,5 +85,17 @@ impl Chip8 {
             // Sleeps this code block to not to block the computer's CPU unnecessarily when there is no operation to do.
             thread::sleep(Duration::from_micros(MAIN_LOOP_SLEEP_TIME));
         }
+    }
+    /// Fetches the current 16-bit instruction that PC is pointing to.
+    fn fetch(&mut self) -> u16 {
+        let first_byte: u16 = self.memory.ram[self.cpu.pc] as u16;
+        let second_byte: u16 = self.memory.ram[self.cpu.pc] as u16;
+        // An instruction consists of 2 bytes next to each other in the memory.
+        // Each index in our RAM is 8-bits. In order to get the full instruction we have to do logical left bit sift at the first index.
+        let instruction = (first_byte << 8) + second_byte;
+
+        self.cpu.pc += 2;
+
+        instruction
     }
 }

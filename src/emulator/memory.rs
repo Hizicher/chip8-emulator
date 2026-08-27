@@ -2,7 +2,7 @@ use crate::consts::{FONT_START_ADDRESS, FONTSET, RAM_SIZE, STACK_SIZE};
 
 // Struct that symbolizes the memory components of a CHIP-8 system.
 pub struct Memory {
-    ram: [u8; RAM_SIZE],
+    pub(crate) ram: [u8; RAM_SIZE],
     stack: [u16; STACK_SIZE],
     sp: usize,
 }
@@ -26,12 +26,6 @@ impl Memory {
         let end = start + FONTSET.len();
 
         self.ram[start..end].copy_from_slice(&FONTSET);
-    }
-    /// Loads ROM files into the RAM as binary, starting from the adress 0x200.
-    pub fn load_rom(&mut self, rom_data: &[u8]) {
-        let start = 0x200;
-        let end = start + rom_data.len();
-        self.ram[start..end].copy_from_slice(rom_data);
     }
 
     /// Push function to the stack.
