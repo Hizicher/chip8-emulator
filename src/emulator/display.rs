@@ -11,4 +11,7 @@ impl Display {
             pixels: [false; DISPLAY_WIDTH * DISPLAY_HEIGHT],
         }
     }
+    pub fn clear(&mut self) {
+        self.pixels = [false; DISPLAY_WIDTH * DISPLAY_HEIGHT];
+    }
 }

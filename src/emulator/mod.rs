@@ -88,14 +88,111 @@ impl Chip8 {
     }
     /// Fetches the current 16-bit instruction that PC is pointing to.
     fn fetch(&mut self) -> u16 {
-        let first_byte: u16 = self.memory.ram[self.cpu.pc] as u16;
-        let second_byte: u16 = self.memory.ram[self.cpu.pc] as u16;
+        let first_byte: u16 = self.memory.ram[self.cpu.pc as usize] as u16;
+        let second_byte: u16 = self.memory.ram[self.cpu.pc as usize] as u16;
         // An instruction consists of 2 bytes next to each other in the memory.
         // Each index in our RAM is 8-bits. In order to get the full instruction we have to do logical left bit sift at the first index.
         let instruction = (first_byte << 8) + second_byte;
-
+        // TODO: Add upper boundary for PC.
         self.cpu.pc += 2;
 
         instruction
+    }
+
+    fn decode_and_execute(&mut self, opcode: u16) {
+        // The first nibble (a.k.a 4-bit) that defines the type of opcode.
+        let kind = opcode & 0xF000;
+        // The second nibble that is used for looking up values on registers V0-VF.
+        let x = (opcode & 0x0F00) as usize;
+        // The third nibble, also is used for looking up values on registers V0-VF.
+        let y = (opcode & 0x00F0) as usize;
+        // The fourth nibble, just a 4-bit number.
+        let n = opcode & 0x000F;
+        // The second byte, an immediate number.
+        let nn = (opcode & 0x00FF) as u8;
+        // The last three nibbles that symbolize a memory address.
+        let nnn = opcode & 0x0FFF;
+
+        match (kind, x, y, n) {
+            // Clear display.
+            (0x0, 0x0, 0xE, 0x0) => self.display.clear(),
+            // Return from a subroutine and set the PC to the value on top of the stack.
+            (0x0, 0x0, 0xE, 0xE) => self.cpu.pc = self.memory.pop(),
+            // Jump unconditionally to NNN.
+            (0x1, _, _, _) => self.cpu.pc = nnn,
+            // Jump to NNN and push PC to the stack to return back.
+            (0x2, _, _, _) => {
+                self.memory.push(self.cpu.pc as u16);
+                self.cpu.pc = nnn;
+            }
+            // Skip one instruction (2 bytes) if VX is equal to NN.
+            (0x3, _, _, _) => {
+                if self.cpu.v[x] == nn {
+                    self.cpu.pc += 2
+                }
+            }
+            // Skip one instruction (2 bytes) if VX is NOT equal to NN.
+            (0x4, _, _, _) => {
+                if self.cpu.v[x] != nn {
+                    self.cpu.pc += 2
+                }
+            }
+            // Skip one instruction (2 bytes) if VX is equal to VY.
+            (0x5, _, _, 0x0) => {
+                if self.cpu.v[x] == self.cpu.v[y] {
+                    self.cpu.pc += 2
+                }
+            }
+            // Skip one instruction (2 bytes) if VX is NOT equal to VY.
+            (0x9, _, _, 0x0) => {
+                if self.cpu.v[x] != self.cpu.v[y] {
+                    self.cpu.pc += 2
+                }
+            }
+            // Sets VX to NN.
+            (0x6, _, _, _) => self.cpu.v[x] = nn,
+            // Adds the value NN to VX.
+            (0x7, _, _, _) => self.cpu.v[x] += nn,
+            // Sets VX to VY's value.
+            (0x8, _, _, 0x0) => self.cpu.v[x] = self.cpu.v[y],
+            // Sets VX to bitwise OR value of VX and VY.
+            (0x8, _, _, 0x1) => self.cpu.v[x] = self.cpu.v[x] | self.cpu.v[y],
+            // Sets VX to bitwise AND value of VX and VY.
+            (0x8, _, _, 0x2) => self.cpu.v[x] = self.cpu.v[x] & self.cpu.v[y],
+            // Sets VX to bitwise XOR value of VX and VY.
+            (0x8, _, _, 0x3) => self.cpu.v[x] = self.cpu.v[x] ^ self.cpu.v[y],
+            // Sets VX to VX + VY, however, if the result overflows 8 bits the flag register is set to 1.
+            (0x8, _, _, 0x4) => {
+                let added_value = self.cpu.v[x] + self.cpu.v[y];
+                if !(added_value > self.cpu.v[x] && added_value > self.cpu.v[y]) {
+                    self.cpu.v[0xF] = 1;
+                }
+                self.cpu.v[x] = added_value;
+            }
+            // Sets VX to VX - VY and sets the VF to 0 or 1 depending on if the result not underflows or not.
+            (0x8, _, _, 0x5) => {
+                self.cpu.v[x] -= self.cpu.v[y];
+                if self.cpu.v[x] >= self.cpu.v[y] {
+                    self.cpu.v[0xF] = 1;
+                } else {
+                    self.cpu.v[0xF] = 0;
+                }
+            }
+            // Sets VX to VY's value.
+            (0x8, _, _, 0x6) => self.cpu.v[x] = self.cpu.v[y],
+            // Sets VX to VY - VX and sets the VF to 0 or 1 depending on if the result not underflows or not.
+            (0x8, _, _, 0x7) => {
+                self.cpu.v[x] = self.cpu.v[y] - self.cpu.v[x];
+                if self.cpu.v[y] >= self.cpu.v[x] {
+                    self.cpu.v[0xF] = 1;
+                } else {
+                    self.cpu.v[0xF] = 0;
+                }
+            }
+            // Sets VX to VY's value.
+            (0x8, _, _, 0xE) => self.cpu.v[x] = self.cpu.v[y],
+            // Sets VX to VY's value.
+            (0x8, _, _, 0x5) => self.cpu.v[x] = self.cpu.v[y],
+        }
     }
 }
